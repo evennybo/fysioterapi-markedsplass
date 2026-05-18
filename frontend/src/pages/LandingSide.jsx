@@ -40,8 +40,8 @@ export default function LandingSide() {
     navigate(`/sok?${params.toString()}`)
   }
 
-  const sokPaaSted = (sted) => navigate(`/sok?q=${encodeURIComponent(sted)}`)
-  const sokPaaSpec = (s) => navigate(`/sok?spesialitet=${encodeURIComponent(s)}`)
+  const sokPaaSted = (sted) => navigate(`/fysioterapeuter/${sted.toLowerCase().replace(/ /g, '-')}`)
+  const sokPaaSpec = (s) => navigate(`/spesialitet/${s.toLowerCase().replace(/ /g, '-')}`)
 
   return (
     <div>

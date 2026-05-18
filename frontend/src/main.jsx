@@ -5,6 +5,7 @@ import LandingSide from './pages/LandingSide.jsx'
 import SokSide from './pages/SokSide.jsx'
 import ProfilSide from './pages/ProfilSide.jsx'
 import VerifiserSide from './pages/VerifiserSide.jsx'
+import OmrådeSide from './pages/OmrådeSide.jsx'
 import './index.css'
 
 ReactDOM.createRoot(document.getElementById('root')).render(
@@ -14,6 +15,8 @@ ReactDOM.createRoot(document.getElementById('root')).render(
         <Route path="/" element={<LandingSide />} />
         <Route path="/sok" element={<SokSide />} />
         <Route path="/fysioterapeut/:orgnr" element={<ProfilSide />} />
+        <Route path="/fysioterapeuter/:sted" element={<OmrådeSide type="sted" />} />
+        <Route path="/spesialitet/:spesialitet" element={<OmrådeSide type="spesialitet" />} />
         <Route path="/verifiser/:token" element={<VerifiserSide />} />
       </Routes>
     </BrowserRouter>

@@ -111,7 +111,7 @@ function SokKart({ q, fylke, kommune }) {
 }
 
 // ── Resultat-kort ─────────────────────────────────────────────────────────────
-function ResultatKort({ f, kompakt }) {
+export function ResultatKort({ f, kompakt }) {
   const erVerifisert = !!(f.beskrivelse || f.epost || f.telefon || f.hjemmeside || f.bilde_url || f.spesialiteter?.length)
   return (
     <Link to={`/fysioterapeut/${f.organisasjonsnummer}`} style={{ textDecoration: 'none', color: 'inherit' }}>
@@ -209,7 +209,7 @@ function SEOSeksjon({ seo, totalt }) {
                 {stedInnhold.bydeler.map(b => (
                   <a
                     key={b}
-                    href={`/sok?q=${encodeURIComponent(b)}`}
+                    href={`/fysioterapeuter/${b.toLowerCase().replace(/ /g, '-')}`}
                     style={{ padding: '6px 14px', background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 99, fontSize: '.82rem', fontWeight: 600, color: 'var(--text)', textDecoration: 'none', transition: 'border-color .15s' }}
                     onMouseEnter={e => e.target.style.borderColor = 'var(--accent)'}
                     onMouseLeave={e => e.target.style.borderColor = 'var(--border)'}

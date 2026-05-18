@@ -321,15 +321,15 @@ def sitemap():
     u(f"{SITE}/", priority="1.0", changefreq="daily")
     u(f"{SITE}/sok", priority="0.9", changefreq="daily")
 
-    # Søk på populære steder
+    # Dedikerte stedssider
     for sted in POPULAERE_STEDER:
-        from urllib.parse import quote
-        u(f"{SITE}/sok?q={quote(sted)}", priority="0.8", changefreq="weekly")
+        slug = sted.lower().replace(" ", "-").replace("ø", "o").replace("å", "a").replace("æ", "ae")
+        u(f"{SITE}/fysioterapeuter/{slug}", priority="0.8", changefreq="weekly")
 
-    # Søk på spesialiteter
+    # Dedikerte spesialitetsider
     for spec in SPESIALITETER:
-        from urllib.parse import quote
-        u(f"{SITE}/sok?spesialitet={quote(spec)}", priority="0.8", changefreq="weekly")
+        slug = spec.lower().replace(" ", "-").replace("ø", "o").replace("å", "a").replace("æ", "ae")
+        u(f"{SITE}/spesialitet/{slug}", priority="0.8", changefreq="weekly")
 
     # Alle klinikksider
     with get_db() as conn:
