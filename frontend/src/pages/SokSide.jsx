@@ -1,7 +1,7 @@
 // src/pages/SokSide.jsx
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { sokFysioterapeuter, hentFylker, hentKommuner, hentStatistikk } from '../lib/api.js'
+import { sokFysioterapeuter, hentFylker, hentKommuner, hentStatistikk, lagProfilSlug } from '../lib/api.js'
 import { Nav, Footer, Tag, Icon, FaqAccordion } from '../components/shared.jsx'
 import { genererSEOInnhold, GENERELL_FAQ } from '../lib/seoContent.js'
 import L from 'leaflet'
@@ -114,7 +114,7 @@ function SokKart({ q, fylke, kommune }) {
 export function ResultatKort({ f, kompakt }) {
   const erVerifisert = !!(f.beskrivelse || f.epost || f.telefon || f.hjemmeside || f.bilde_url || f.spesialiteter?.length)
   return (
-    <Link to={`/fysioterapeut/${f.organisasjonsnummer}`} style={{ textDecoration: 'none', color: 'inherit' }}>
+    <Link to={`/fysioterapeut/${lagProfilSlug(f.navn, f.organisasjonsnummer)}`} style={{ textDecoration: 'none', color: 'inherit' }}>
       <div
         className="card card-hover"
         style={{

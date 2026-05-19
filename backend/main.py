@@ -331,18 +331,27 @@ def sitemap():
         slug = spec.lower().replace(" ", "-").replace("ø", "o").replace("å", "a").replace("æ", "ae")
         u(f"{SITE}/spesialitet/{slug}", priority="0.8", changefreq="weekly")
 
-    # Alle klinikksider
+    # Alle klinikksider med slug-URL
+    import re
+    def lag_slug(navn, orgnr):
+        s = navn.lower()
+        for fra, til in [('æ','ae'),('ø','o'),('å','a')]:
+            s = s.replace(fra, til)
+        s = re.sub(r'[^a-z0-9]+', '-', s).strip('-')
+        return f"{s}-{orgnr}"
+
     with get_db() as conn:
         rader = conn.execute(
-            "SELECT organisasjonsnummer, sist_oppdatert_i_db FROM fysioterapeuter "
+            "SELECT organisasjonsnummer, navn, sist_oppdatert_i_db FROM fysioterapeuter "
             "WHERE konkurs=0 AND under_avvikling=0"
         ).fetchall()
 
     for rad in rader:
         dato = (rad["sist_oppdatert_i_db"] or "")[:10] or None
         lastmod = f"\n    <lastmod>{dato}</lastmod>" if dato else ""
+        slug = lag_slug(rad["navn"], rad["organisasjonsnummer"])
         urls.append(f"""  <url>
-    <loc>{SITE}/fysioterapeut/{rad["organisasjonsnummer"]}</loc>{lastmod}
+    <loc>{SITE}/fysioterapeut/{slug}</loc>{lastmod}
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>""")

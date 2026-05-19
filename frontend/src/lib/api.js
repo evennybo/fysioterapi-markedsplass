@@ -1,5 +1,26 @@
 // src/lib/api.js  –  Klient mot FastAPI-backend
 
+// ── URL-slug-hjelpere ─────────────────────────────────────────────────────────
+
+/** Lager SEO-vennlig slug av klinikknavn + orgnr.
+ *  Eks: "3T Klinikken AS", "914781566" → "3t-klinikken-as-914781566"
+ */
+export function lagProfilSlug(navn, orgnr) {
+  const slug = navn
+    .toLowerCase()
+    .replace(/æ/g, 'ae').replace(/ø/g, 'o').replace(/å/g, 'a')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+  return `${slug}-${orgnr}`
+}
+
+/** Trekker ut org.nr fra en slug. Støtter både ny ("navn-914781566")
+ *  og gammel format ("914781566") for bakoverkompatibilitet. */
+export function orgnrFraSlug(slug) {
+  const match = slug.match(/(\d{9})$/)
+  return match ? match[1] : slug
+}
+
 const BASE = import.meta.env.VITE_API_URL ? `${import.meta.env.VITE_API_URL}/api` : '/api'
 
 export async function sokFysioterapeuter(params = {}) {

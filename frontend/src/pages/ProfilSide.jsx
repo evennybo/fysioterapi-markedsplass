@@ -1,7 +1,7 @@
 // src/pages/ProfilSide.jsx
 import { useEffect, useRef, useState, useCallback } from 'react'
 import { useParams, Link, useNavigate } from 'react-router-dom'
-import { hentFysioterapeut, oppdaterProfil } from '../lib/api.js'
+import { hentFysioterapeut, oppdaterProfil, lagProfilSlug, orgnrFraSlug } from '../lib/api.js'
 import { Nav, Footer, Tag, Icon, SectionHead, FaqAccordion, QuickFacts } from '../components/shared.jsx'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
@@ -301,14 +301,23 @@ function RedigerProfil({ f, onLagret }) {
 
 // ── Profilside ────────────────────────────────────────────────────────────────
 export default function ProfilSide() {
-  const { orgnr } = useParams()
+  const { slug } = useParams()
   const navigate = useNavigate()
+  const orgnr = orgnrFraSlug(slug)
   const [f, setF] = useState(null)
   const [feil, setFeil] = useState(null)
   const erEier = typeof window !== 'undefined' && localStorage.getItem('eier_orgnr') === orgnr
 
-  const last = () => hentFysioterapeut(orgnr).then(setF).catch(e => setFeil(e.message))
-  useEffect(() => { last() }, [orgnr])
+  const last = () => hentFysioterapeut(orgnr).then(d => {
+    // Redirect til kanonisk slug-URL hvis brukeren kom via gammel /orgnr-URL
+    const kanonisk = lagProfilSlug(d.navn, d.organisasjonsnummer)
+    if (slug !== kanonisk) {
+      navigate(`/fysioterapeut/${kanonisk}`, { replace: true })
+      return
+    }
+    setF(d)
+  }).catch(e => setFeil(e.message))
+  useEffect(() => { last() }, [slug])
 
   useEffect(() => {
     if (!f) return

@@ -1,7 +1,7 @@
 // src/pages/LandingSide.jsx
 import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { hentFylker, hentStatistikk, sokFysioterapeuter } from '../lib/api.js'
+import { hentFylker, hentStatistikk, sokFysioterapeuter, lagProfilSlug } from '../lib/api.js'
 import { Nav, Footer, Tag, Icon } from '../components/shared.jsx'
 
 const POPULAERE_STEDER = [
@@ -131,7 +131,7 @@ export default function LandingSide() {
               {topp5.map((f, i) => (
                 <div
                   key={f.organisasjonsnummer}
-                  onClick={() => navigate(`/fysioterapeut/${f.organisasjonsnummer}`)}
+                  onClick={() => navigate(`/fysioterapeut/${lagProfilSlug(f.navn, f.organisasjonsnummer)}`)}
                   style={{ display: 'flex', alignItems: 'center', gap: 20, padding: '16px 20px', background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 'var(--r)', cursor: 'pointer', transition: 'border-color .15s, box-shadow .15s' }}
                   onMouseEnter={e => { e.currentTarget.style.borderColor = 'var(--accent)'; e.currentTarget.style.boxShadow = '0 2px 16px rgba(0,0,0,0.07)' }}
                   onMouseLeave={e => { e.currentTarget.style.borderColor = 'var(--border)'; e.currentTarget.style.boxShadow = 'none' }}

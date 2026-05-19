@@ -14,8 +14,10 @@ ReactDOM.createRoot(document.getElementById('root')).render(
       <Routes>
         <Route path="/" element={<LandingSide />} />
         <Route path="/sok" element={<SokSide />} />
-        <Route path="/fysioterapeut/:orgnr" element={<ProfilSide />} />
+        <Route path="/fysioterapeut/:slug" element={<ProfilSide />} />
         <Route path="/fysioterapeuter/:sted" element={<OmrådeSide type="sted" />} />
+        <Route path="/fysioterapeuter/:sted/:spesialitet" element={<OmrådeSide type="kombinasjon" />} />
+        <Route path="/fylke/:fylke" element={<OmrådeSide type="fylke" />} />
         <Route path="/spesialitet/:spesialitet" element={<OmrådeSide type="spesialitet" />} />
         <Route path="/verifiser/:token" element={<VerifiserSide />} />
       </Routes>
