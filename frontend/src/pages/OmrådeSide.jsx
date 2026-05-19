@@ -1,15 +1,19 @@
 // src/pages/OmrådeSide.jsx
-// Dedikerte SEO-sider: /fysioterapeuter/:sted  og  /spesialitet/:spesialitet
+// Dedikerte SEO-sider:
+//   /fysioterapeuter/:sted
+//   /fysioterapeuter/:sted/:spesialitet
+//   /fylke/:fylke
+//   /spesialitet/:spesialitet
 import { useState, useEffect, useCallback } from 'react'
-import { useParams, Link, useNavigate } from 'react-router-dom'
+import { useParams, useNavigate } from 'react-router-dom'
 import { sokFysioterapeuter } from '../lib/api.js'
-import { Nav, Footer, Tag, Icon, FaqAccordion } from '../components/shared.jsx'
+import { Nav, Footer, FaqAccordion } from '../components/shared.jsx'
 import { genererSEOInnhold, GENERELL_FAQ } from '../lib/seoContent.js'
 import { ResultatKort } from './SokSide.jsx'
 
 const SITE = 'https://klinikkene.no'
 
-// Slug → visningsnavn (for kjente varianter)
+// Slug → visningsnavn
 const SLUG_NAVN = {
   'rygg-og-nakke': 'Rygg og nakke',
   'barn-og-unge': 'Barn og unge',
@@ -17,24 +21,38 @@ const SLUG_NAVN = {
   'post-operativ': 'Post-operativ',
   'arbeidsrelaterte-skader': 'Arbeidsrelaterte skader',
   'hodepine-og-svimmelhet': 'Hodepine og svimmelhet',
+  // Fylker
+  'oslo': 'Oslo', 'viken': 'Viken', 'innlandet': 'Innlandet',
+  'vestfold-og-telemark': 'Vestfold og Telemark',
+  'agder': 'Agder', 'rogaland': 'Rogaland', 'vestland': 'Vestland',
+  'more-og-romsdal': 'Møre og Romsdal', 'trondelag': 'Trøndelag',
+  'nordland': 'Nordland', 'troms-og-finnmark': 'Troms og Finnmark',
 }
 
 function slugTilNavn(slug) {
+  if (!slug) return ''
   if (SLUG_NAVN[slug]) return SLUG_NAVN[slug]
   return slug.charAt(0).toUpperCase() + slug.slice(1).replace(/-/g, ' ')
 }
 
 export default function OmrådeSide({ type }) {
-  // type: 'sted' | 'spesialitet'
-  const { sted: stedSlug, spesialitet: specSlug } = useParams()
+  // type: 'sted' | 'fylke' | 'spesialitet' | 'kombinasjon'
+  const { sted: stedSlug, fylke: fylkeSlug, spesialitet: specSlug } = useParams()
   const navigate = useNavigate()
 
-  const visningsNavn = slugTilNavn(type === 'sted' ? stedSlug : specSlug)
-  const q           = type === 'sted' ? visningsNavn : ''
-  const spesialitet = type === 'spesialitet' ? visningsNavn : ''
-  const canonicalUrl = type === 'sted'
-    ? `${SITE}/fysioterapeuter/${stedSlug}`
-    : `${SITE}/spesialitet/${specSlug}`
+  const stedNavn  = slugTilNavn(stedSlug || fylkeSlug)
+  const specNavn  = slugTilNavn(specSlug)
+
+  const q = (type === 'sted' || type === 'kombinasjon') ? stedNavn
+          : type === 'fylke' ? '' : ''
+  const fylke = type === 'fylke' ? stedNavn : ''
+  const spesialitet = (type === 'spesialitet' || type === 'kombinasjon') ? specNavn : ''
+
+  const canonicalUrl =
+    type === 'sted'        ? `${SITE}/fysioterapeuter/${stedSlug}`
+    : type === 'fylke'     ? `${SITE}/fylke/${fylkeSlug}`
+    : type === 'spesialitet' ? `${SITE}/spesialitet/${specSlug}`
+    : `${SITE}/fysioterapeuter/${stedSlug}/${specSlug}`  // kombinasjon
 
   const [resultater, setResultater] = useState([])
   const [totalt, setTotalt]         = useState(0)
@@ -42,11 +60,18 @@ export default function OmrådeSide({ type }) {
   const [sider, setSider]           = useState(0)
   const [laster, setLaster]         = useState(true)
 
-  const seo = genererSEOInnhold({ q, spesialitet })
+  const seo = genererSEOInnhold({ q, spesialitet, fylke })
+
+  // H1 for kombinasjon og fylke (ikke dekket av genererSEOInnhold)
+  const h1 = type === 'kombinasjon'
+    ? `Fysioterapeuter i ${stedNavn} – ${specNavn}`
+    : type === 'fylke'
+    ? `Fysioterapeuter i ${stedNavn} fylke`
+    : seo.h1
 
   // SEO meta
   useEffect(() => {
-    const tittel = `${seo.h1} | klinikkene.no`
+    const tittel = `${h1} | klinikkene.no`
     document.title = tittel
 
     const setOrCreate = (sel, attrs) => {
@@ -63,12 +88,26 @@ export default function OmrådeSide({ type }) {
     if (!canonical) { canonical = document.createElement('link'); canonical.rel = 'canonical'; document.head.appendChild(canonical) }
     canonical.href = canonicalUrl
 
-    // FAQPage JSON-LD
+    // BreadcrumbList + FAQPage JSON-LD
     const existing = document.getElementById('ld-json-omrade')
     if (existing) existing.remove()
     const sc = document.createElement('script')
     sc.id = 'ld-json-omrade'; sc.type = 'application/ld+json'
+
+    const breadcrumbs = [{ '@type': 'ListItem', position: 1, name: 'Hjem', item: SITE }]
+    if (type === 'kombinasjon') {
+      breadcrumbs.push({ '@type': 'ListItem', position: 2, name: `Fysioterapeuter i ${stedNavn}`, item: `${SITE}/fysioterapeuter/${stedSlug}` })
+      breadcrumbs.push({ '@type': 'ListItem', position: 3, name: h1, item: canonicalUrl })
+    } else {
+      breadcrumbs.push({ '@type': 'ListItem', position: 2, name: h1, item: canonicalUrl })
+    }
+
     sc.text = JSON.stringify([
+      {
+        '@context': 'https://schema.org',
+        '@type': 'BreadcrumbList',
+        itemListElement: breadcrumbs,
+      },
       {
         '@context': 'https://schema.org',
         '@type': 'FAQPage',
@@ -78,14 +117,6 @@ export default function OmrådeSide({ type }) {
           acceptedAnswer: { '@type': 'Answer', text: item.a },
         })),
       },
-      {
-        '@context': 'https://schema.org',
-        '@type': 'BreadcrumbList',
-        itemListElement: [
-          { '@type': 'ListItem', position: 1, name: 'Hjem', item: SITE },
-          { '@type': 'ListItem', position: 2, name: seo.h1, item: canonicalUrl },
-        ],
-      },
     ])
     document.head.appendChild(sc)
 
@@ -94,13 +125,13 @@ export default function OmrådeSide({ type }) {
       document.getElementById('ld-json-omrade')?.remove()
       document.querySelector('link[rel="canonical"]')?.setAttribute('href', `${SITE}/`)
     }
-  }, [seo.h1, seo.metaDesc, canonicalUrl])
+  }, [h1, seo.metaDesc, canonicalUrl])
 
   // Søk
   const sok = useCallback(async (nyeSide = 0) => {
     setLaster(true)
     try {
-      const data = await sokFysioterapeuter({ q, spesialitet, page: nyeSide, size: 20 })
+      const data = await sokFysioterapeuter({ q, fylke, spesialitet, page: nyeSide, size: 20 })
       setResultater(data.resultater)
       setTotalt(data.totalt)
       setSide(data.side)
@@ -126,11 +157,10 @@ export default function OmrådeSide({ type }) {
             <span style={{ color: 'rgba(255,255,255,0.85)', fontWeight: 500 }}>{seo.h1}</span>
           </nav>
           <h1 style={{ fontFamily: 'var(--font-d)', fontSize: 'clamp(1.8rem, 4vw, 2.6rem)', fontWeight: 800, color: '#fff', margin: '16px 0 10px', letterSpacing: '-.02em' }}>
-            {seo.h1}
+            {h1}
           </h1>
           <p style={{ color: 'rgba(255,255,255,0.55)', fontSize: '1rem', margin: 0 }}>
-            {laster ? 'Laster ...' : `${totalt.toLocaleString('no')} klinikker`}
-            {type === 'sted' ? ` i ${visningsNavn}` : ''}
+            {laster ? 'Laster ...' : `${totalt.toLocaleString('no')} klinikker funnet`}
           </p>
         </div>
       </div>
