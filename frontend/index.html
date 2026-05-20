@@ -45,6 +45,71 @@
     }
     </script>
 
+    <!-- SEO: sett riktig tittel/meta FØR React laster – leses av søkemotorer umiddelbart -->
+    <script>
+    (function () {
+      var p = window.location.pathname;
+      var cap = function (s) { return s ? s.charAt(0).toUpperCase() + s.slice(1) : ''; };
+      var slug2navn = function (s) {
+        return cap(decodeURIComponent(s)
+          .replace(/ae/g,'æ').replace(/\boe\b/g,'ø').replace(/aa/g,'å')
+          .replace(/-/g,' '));
+      };
+      var setMeta = function (title, desc, robots) {
+        document.title = title;
+        var d = document.querySelector('meta[name="description"]');
+        if (d) d.setAttribute('content', desc);
+        var od = document.querySelector('meta[property="og:description"]');
+        if (od) od.setAttribute('content', desc);
+        var ot = document.querySelector('meta[property="og:title"]');
+        if (ot) ot.setAttribute('content', title);
+        var ou = document.querySelector('meta[property="og:url"]');
+        if (ou) ou.setAttribute('content', 'https://klinikkene.no' + p);
+        var cl = document.querySelector('link[rel="canonical"]');
+        if (cl) cl.setAttribute('href', 'https://klinikkene.no' + p);
+        if (robots) {
+          var rm = document.querySelector('meta[name="robots"]');
+          if (rm) rm.setAttribute('content', robots);
+        }
+      };
+
+      var m;
+      if ((m = p.match(/^\/fysioterapeuter\/([^/]+)\/([^/]+)/))) {
+        var sted = slug2navn(m[1]), spec = slug2navn(m[2]);
+        setMeta(
+          'Fysioterapeuter i ' + sted + ' – ' + spec + ' | klinikkene.no',
+          'Finn fysioterapeut i ' + sted + ' med spesialitet innen ' + spec.toLowerCase() + '. Gratis oversikt over alle klinikker.'
+        );
+      } else if ((m = p.match(/^\/fysioterapeuter\/([^/]+)/))) {
+        var sted = slug2navn(m[1]);
+        setMeta(
+          'Fysioterapeuter i ' + sted + ' | klinikkene.no',
+          'Finn fysioterapeut i ' + sted + '. Se alle klinikker med kontaktinfo og spesialiteter – gratis oversikt fra Brønnøysundregistrene.'
+        );
+      } else if ((m = p.match(/^\/fylke\/([^/]+)/))) {
+        var fylke = slug2navn(m[1]);
+        setMeta(
+          'Fysioterapeuter i ' + fylke + ' fylke | klinikkene.no',
+          'Oversikt over alle fysioterapiklinikker i ' + fylke + ' fylke. Søk etter spesialitet og sted – gratis og oppdatert.'
+        );
+      } else if ((m = p.match(/^\/spesialitet\/([^/]+)/))) {
+        var spec = slug2navn(m[1]);
+        setMeta(
+          'Fysioterapeuter – ' + spec + ' | klinikkene.no',
+          'Finn fysioterapeut med spesialitet innen ' + spec.toLowerCase() + '. Se klinikker over hele Norge – gratis oversikt.'
+        );
+      } else if (p.startsWith('/sok')) {
+        // Søkesider med query-params skal ikke indekseres
+        setMeta(
+          'Søk etter fysioterapeut | klinikkene.no',
+          'Søk blant 6 800 norske fysioterapiklinikker.',
+          'noindex, nofollow'
+        );
+      }
+      // /fysioterapeut/:slug – tittel settes av React etter API-kall (klinikknavn ikke kjent fra URL alene)
+    })();
+    </script>
+
     <!-- Leaflet CSS -->
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
   </head>

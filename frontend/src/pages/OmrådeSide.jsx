@@ -40,8 +40,10 @@ export default function OmrådeSide({ type }) {
   const { sted: stedSlug, fylke: fylkeSlug, spesialitet: specSlug } = useParams()
   const navigate = useNavigate()
 
-  const stedNavn  = slugTilNavn(stedSlug || fylkeSlug)
-  const specNavn  = slugTilNavn(specSlug)
+  const stedNavn     = slugTilNavn(stedSlug || fylkeSlug)
+  const specNavn     = slugTilNavn(specSlug)
+  // Visningstekst for SEO-seksjoner – sted, fylke eller spesialitet avhengig av sidetype
+  const visningsNavn = type === 'spesialitet' ? specNavn : stedNavn
 
   const q = (type === 'sted' || type === 'kombinasjon') ? stedNavn
           : type === 'fylke' ? '' : ''
