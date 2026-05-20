@@ -57,8 +57,19 @@ def _ensure_verifisering_tabell(conn):
         utloper     TEXT DEFAULT (datetime('now', '+30 days')),
         opprettet   TEXT DEFAULT (datetime('now'))
     );
+    CREATE TABLE IF NOT EXISTS manuelle_krav (
+        id          INTEGER PRIMARY KEY AUTOINCREMENT,
+        orgnr       TEXT NOT NULL,
+        navn        TEXT NOT NULL,
+        epost       TEXT NOT NULL,
+        melding     TEXT,
+        status      TEXT DEFAULT 'venter',   -- venter | godkjent | avvist
+        opprettet   TEXT DEFAULT (datetime('now'))
+    );
     """)
     conn.commit()
+
+ADMIN_KEY = os.environ.get("ADMIN_KEY", "")
 
 
 def _hash(s: str) -> str:
@@ -236,6 +247,126 @@ def verifiser_token(token: str):
             "sesjon_token": sesjon_token,
             "utloper_dager": 30,
         }
+
+
+@app.post("/api/manuelt-krav/{orgnr}", tags=["Verifisering"])
+def manuelt_krav(orgnr: str, data: dict):
+    """
+    Klinikker uten BRREG-e-post kan sende inn e-post for manuell godkjenning.
+    Admin varsles på e-post og godkjenner via /api/admin/godkjenn/:id
+    """
+    epost   = (data.get("epost") or "").strip()
+    melding = (data.get("melding") or "").strip()[:500]
+    if not epost or "@" not in epost:
+        raise HTTPException(400, detail="Ugyldig e-postadresse")
+
+    with get_db() as conn:
+        _ensure_verifisering_tabell(conn)
+        rad = conn.execute(
+            "SELECT navn FROM fysioterapeuter WHERE organisasjonsnummer=?", (orgnr,)
+        ).fetchone()
+        if not rad:
+            raise HTTPException(404, detail=f"Fant ikke {orgnr}")
+
+        # Sjekk om det allerede finnes et åpent krav
+        eksisterende = conn.execute(
+            "SELECT id FROM manuelle_krav WHERE orgnr=? AND status='venter'", (orgnr,)
+        ).fetchone()
+        if eksisterende:
+            raise HTTPException(409, detail="Det finnes allerede et ubehandlet krav for denne klinikken.")
+
+        conn.execute(
+            "INSERT INTO manuelle_krav (orgnr, navn, epost, melding) VALUES (?,?,?,?)",
+            (orgnr, rad["navn"], epost, melding or None)
+        )
+        conn.commit()
+
+    # Varsle admin
+    admin_epost = os.environ.get("ADMIN_EPOST", "evenmyrennybo@gmail.com")
+    admin_url   = os.environ.get("FRONTEND_URL", "https://klinikkene.no")
+    try:
+        resend.Emails.send({
+            "from": "Finn Fysioterapeut <onboarding@resend.dev>",
+            "to": [admin_epost],
+            "subject": f"Nytt manuelt krav: {rad['navn']}",
+            "html": f"""
+            <div style="font-family:sans-serif;max-width:520px;margin:0 auto;padding:32px 24px">
+              <h2 style="color:#0A1C10">Nytt krav om profileierskap</h2>
+              <table style="width:100%;border-collapse:collapse;font-size:14px">
+                <tr><td style="padding:6px 0;color:#666;width:120px">Klinikk</td><td style="padding:6px 0;font-weight:600">{rad["navn"]}</td></tr>
+                <tr><td style="padding:6px 0;color:#666">Org.nr</td><td style="padding:6px 0">{orgnr}</td></tr>
+                <tr><td style="padding:6px 0;color:#666">E-post</td><td style="padding:6px 0">{epost}</td></tr>
+                <tr><td style="padding:6px 0;color:#666">Melding</td><td style="padding:6px 0">{melding or "–"}</td></tr>
+              </table>
+              <div style="margin-top:24px">
+                <a href="{admin_url}/admin" style="background:#0F7A49;color:#fff;padding:12px 24px;border-radius:8px;text-decoration:none;font-weight:600">
+                  Gå til admin-panel →
+                </a>
+              </div>
+            </div>
+            """,
+        })
+    except Exception:
+        pass  # Ikke la e-postfeil stoppe svaret
+
+    return {"status": "ok", "melding": f"Kravet er sendt inn og vil bli behandlet innen 1–2 virkedager."}
+
+
+@app.get("/api/admin/krav", tags=["Admin"])
+def admin_list_krav(x_admin_key: str | None = Header(None)):
+    if not ADMIN_KEY or x_admin_key != ADMIN_KEY:
+        raise HTTPException(403, detail="Ugyldig admin-nøkkel")
+    with get_db() as conn:
+        _ensure_verifisering_tabell(conn)
+        rader = conn.execute(
+            "SELECT * FROM manuelle_krav ORDER BY opprettet DESC LIMIT 200"
+        ).fetchall()
+        return [dict(r) for r in rader]
+
+
+@app.post("/api/admin/godkjenn/{krav_id}", tags=["Admin"])
+def admin_godkjenn(krav_id: int, x_admin_key: str | None = Header(None)):
+    """Godkjenner kravet og sender magic link til oppgitt e-post."""
+    if not ADMIN_KEY or x_admin_key != ADMIN_KEY:
+        raise HTTPException(403, detail="Ugyldig admin-nøkkel")
+
+    with get_db() as conn:
+        _ensure_verifisering_tabell(conn)
+        krav = conn.execute(
+            "SELECT * FROM manuelle_krav WHERE id=? AND status='venter'", (krav_id,)
+        ).fetchone()
+        if not krav:
+            raise HTTPException(404, detail="Kravet finnes ikke eller er allerede behandlet")
+
+        # Generer magic link
+        token   = secrets.token_urlsafe(32)
+        utloper = (datetime.now() + timedelta(hours=48)).isoformat()
+        conn.execute(
+            "INSERT INTO verifisering_tokens (orgnr, token_hash, epost, utloper) VALUES (?,?,?,?)",
+            (krav["orgnr"], _hash(token), krav["epost"], utloper)
+        )
+        conn.execute(
+            "UPDATE manuelle_krav SET status='godkjent' WHERE id=?", (krav_id,)
+        )
+        conn.commit()
+
+    lenke = f"{FRONTEND_URL}/verifiser/{token}"
+    _send_verifiserings_epost(til=krav["epost"], navn=krav["navn"], lenke=lenke)
+
+    return {"status": "ok", "melding": f"Magic link sendt til {krav['epost']}"}
+
+
+@app.post("/api/admin/avvis/{krav_id}", tags=["Admin"])
+def admin_avvis(krav_id: int, x_admin_key: str | None = Header(None)):
+    if not ADMIN_KEY or x_admin_key != ADMIN_KEY:
+        raise HTTPException(403, detail="Ugyldig admin-nøkkel")
+    with get_db() as conn:
+        _ensure_verifisering_tabell(conn)
+        conn.execute(
+            "UPDATE manuelle_krav SET status='avvist' WHERE id=?", (krav_id,)
+        )
+        conn.commit()
+    return {"status": "ok"}
 
 
 @app.get("/api/meg", tags=["Verifisering"])
