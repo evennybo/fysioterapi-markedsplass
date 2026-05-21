@@ -1,8 +1,17 @@
 {
+  "functions": {
+    "api/ssr.js": {
+      "includeFiles": "dist/index.html"
+    }
+  },
   "rewrites": [
     {
       "source": "/sitemap.xml",
       "destination": "https://fysioterapi-markedsplass-production.up.railway.app/sitemap.xml"
+    },
+    {
+      "source": "/fysioterapeut/:slug",
+      "destination": "/api/ssr?slug=:slug"
     },
     { "source": "/(.*)", "destination": "/index.html" }
   ]

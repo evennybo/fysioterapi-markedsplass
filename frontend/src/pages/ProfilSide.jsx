@@ -57,19 +57,46 @@ function ProfilKart({ adresse, postnummer, poststed, kommune, lat, lon }) {
 
 // ── Krev profil ───────────────────────────────────────────────────────────────
 function KrevProfil({ orgnr, navn }) {
-  const [steg, setSteg] = useState('knapp')
+  const [steg, setSteg] = useState('knapp')   // knapp | sender | sendt | ingen_epost | manuelt | sender_manuelt | manuelt_sendt | feil
   const [svar, setSvar] = useState(null)
+  const [manuellEpost, setManuellEpost] = useState('')
+  const [manuellMelding, setManuellMelding] = useState('')
+
   const lagretOrgnr = typeof window !== 'undefined' ? localStorage.getItem('eier_orgnr') : null
   if (lagretOrgnr === orgnr) return null
+
+  const apiBase = import.meta.env.VITE_API_URL ? `${import.meta.env.VITE_API_URL}/api` : '/api'
 
   const send = async () => {
     setSteg('sender')
     try {
-      const apiBase = import.meta.env.VITE_API_URL ? `${import.meta.env.VITE_API_URL}/api` : '/api'
       const res = await fetch(`${apiBase}/krev-profil/${orgnr}`, { method: 'POST' })
       const data = await res.json()
-      if (!res.ok) { setSvar({ feil: data.detail?.melding || data.detail || 'Noe gikk galt' }); setSteg('feil') }
-      else { setSvar(data); setSteg('sendt') }
+      if (!res.ok) {
+        if (data.detail?.kode === 'ingen_brreg_epost') {
+          setSteg('ingen_epost')
+        } else {
+          setSvar({ feil: data.detail?.melding || data.detail || 'Noe gikk galt' })
+          setSteg('feil')
+        }
+      } else {
+        setSvar(data); setSteg('sendt')
+      }
+    } catch { setSvar({ feil: 'Nettverksfeil. Prøv igjen.' }); setSteg('feil') }
+  }
+
+  const sendManuelt = async () => {
+    if (!manuellEpost || !manuellEpost.includes('@')) return
+    setSteg('sender_manuelt')
+    try {
+      const res = await fetch(`${apiBase}/manuelt-krav/${orgnr}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ epost: manuellEpost, melding: manuellMelding }),
+      })
+      const data = await res.json()
+      if (!res.ok) { setSvar({ feil: data.detail || 'Noe gikk galt' }); setSteg('feil') }
+      else { setSteg('manuelt_sendt') }
     } catch { setSvar({ feil: 'Nettverksfeil. Prøv igjen.' }); setSteg('feil') }
   }
 
@@ -77,17 +104,71 @@ function KrevProfil({ orgnr, navn }) {
     <div className="claim-bar" style={{ flexDirection: 'column', alignItems: 'flex-start', gap: 12, marginTop: 4 }}>
       <div>
         <div style={{ fontWeight: 600, fontSize: '.88rem', marginBottom: 4, color: 'var(--text)' }}>Er dette din klinikk?</div>
-        <div style={{ color: 'var(--muted)', fontSize: '.8rem', lineHeight: 1.5 }}>Legg til kontaktinfo, åpningstider og mer.</div>
+        <div style={{ color: 'var(--muted)', fontSize: '.8rem', lineHeight: 1.5 }}>Legg til kontaktinfo, åpningstider og mer – gratis.</div>
       </div>
+
       {steg === 'knapp' && (
         <button className="btn btn-primary" style={{ padding: '8px 18px', fontSize: '.85rem' }} onClick={send}>
           Krev denne profilen →
         </button>
       )}
-      {steg === 'sender' && <p style={{ fontSize: '.85rem', color: 'var(--muted)', margin: 0 }}>Sender bekreftelseslenke ...</p>}
+
+      {steg === 'sender' && <p style={{ fontSize: '.85rem', color: 'var(--muted)', margin: 0 }}>Sjekker registrert e-post ...</p>}
+
+      {/* Ingen BRREG-epost — vis manuelt skjema */}
+      {steg === 'ingen_epost' && (
+        <div style={{ width: '100%' }}>
+          <div style={{ padding: '12px 14px', background: 'var(--elevated)', borderRadius: 'var(--r-sm)', border: '1px solid var(--border)', marginBottom: 12 }}>
+            <p style={{ margin: '0 0 4px', fontSize: '.83rem', fontWeight: 600, color: 'var(--text)' }}>Ingen e-post registrert i BRREG</p>
+            <p style={{ margin: 0, fontSize: '.78rem', color: 'var(--muted)', lineHeight: 1.5 }}>
+              Oppgi e-postadressen din og vi verifiserer eierskap manuelt innen 1–2 virkedager.
+            </p>
+          </div>
+          <div style={{ display: 'grid', gap: 8 }}>
+            <input
+              className="inp"
+              type="email"
+              placeholder="din@epost.no"
+              value={manuellEpost}
+              onChange={e => setManuellEpost(e.target.value)}
+            />
+            <textarea
+              className="inp"
+              placeholder="Valgfritt: fortell kort hvorfor du er eier av denne klinikken..."
+              rows={2}
+              value={manuellMelding}
+              onChange={e => setManuellMelding(e.target.value)}
+              style={{ resize: 'vertical', fontSize: '.83rem' }}
+            />
+            <button
+              className="btn btn-primary"
+              style={{ padding: '8px 18px', fontSize: '.85rem' }}
+              disabled={!manuellEpost.includes('@')}
+              onClick={sendManuelt}
+            >
+              Send inn forespørsel →
+            </button>
+          </div>
+        </div>
+      )}
+
+      {steg === 'sender_manuelt' && <p style={{ fontSize: '.85rem', color: 'var(--muted)', margin: 0 }}>Sender forespørsel ...</p>}
+
+      {steg === 'manuelt_sendt' && (
+        <div style={{ padding: '12px 14px', background: '#F0FFF4', borderRadius: 'var(--r-sm)', border: '1px solid #9AE6B4' }}>
+          <p style={{ margin: '0 0 4px', fontSize: '.85rem', fontWeight: 600, color: '#276749' }}>Forespørsel mottatt!</p>
+          <p style={{ margin: 0, fontSize: '.78rem', color: '#276749', lineHeight: 1.5 }}>
+            Vi behandler kravet innen 1–2 virkedager og sender en bekreftelseslenke til {manuellEpost}.
+          </p>
+        </div>
+      )}
+
       {steg === 'sendt' && svar && (
         <div>
-          <p style={{ margin: 0, fontSize: '.85rem', color: 'var(--accent)', fontWeight: 600 }}>Bekreftelseslenke sendt!</p>
+          <p style={{ margin: 0, fontSize: '.85rem', color: 'var(--accent)', fontWeight: 600 }}>
+            Bekreftelseslenke sendt til {svar.epost_maskert}
+          </p>
+          <p style={{ margin: '4px 0 0', fontSize: '.78rem', color: 'var(--muted)' }}>Sjekk innboksen og eventuell spam-mappe.</p>
           {svar.lenke_dev && (
             <div style={{ marginTop: 8, padding: '8px 12px', background: '#FFFBEB', borderRadius: 'var(--r-sm)', border: '1px solid #F6E05E' }}>
               <p style={{ margin: '0 0 4px', fontSize: '.73rem', color: '#744210', fontWeight: 700 }}>Utviklingsmodus – lenke:</p>
@@ -98,6 +179,7 @@ function KrevProfil({ orgnr, navn }) {
           )}
         </div>
       )}
+
       {steg === 'feil' && (
         <div>
           <p style={{ margin: '0 0 6px', fontSize: '.85rem', color: '#c53030' }}>{svar?.feil}</p>
@@ -309,12 +391,8 @@ export default function ProfilSide() {
   const erEier = typeof window !== 'undefined' && localStorage.getItem('eier_orgnr') === orgnr
 
   const last = () => hentFysioterapeut(orgnr).then(d => {
-    // Redirect til kanonisk slug-URL hvis brukeren kom via gammel /orgnr-URL
-    const kanonisk = lagProfilSlug(d.navn, d.organisasjonsnummer)
-    if (slug !== kanonisk) {
-      navigate(`/fysioterapeut/${kanonisk}`, { replace: true })
-      return
-    }
+    // Ikke client-side redirect – SSR-funksjonen håndterer 301 for gamle /orgnr-URLer.
+    // Canonical-tag (satt i useEffect nedenfor) forteller Google riktig URL.
     setF(d)
   }).catch(e => setFeil(e.message))
   useEffect(() => { last() }, [slug])
