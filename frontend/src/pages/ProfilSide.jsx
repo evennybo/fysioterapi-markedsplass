@@ -391,12 +391,8 @@ export default function ProfilSide() {
   const erEier = typeof window !== 'undefined' && localStorage.getItem('eier_orgnr') === orgnr
 
   const last = () => hentFysioterapeut(orgnr).then(d => {
-    // Redirect til kanonisk slug-URL hvis brukeren kom via gammel /orgnr-URL
-    const kanonisk = lagProfilSlug(d.navn, d.organisasjonsnummer)
-    if (slug !== kanonisk) {
-      navigate(`/fysioterapeut/${kanonisk}`, { replace: true })
-      return
-    }
+    // Ikke client-side redirect – SSR-funksjonen håndterer 301 for gamle /orgnr-URLer.
+    // Canonical-tag (satt i useEffect nedenfor) forteller Google riktig URL.
     setF(d)
   }).catch(e => setFeil(e.message))
   useEffect(() => { last() }, [slug])
