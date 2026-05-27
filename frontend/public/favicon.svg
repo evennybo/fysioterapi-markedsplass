@@ -1,33 +1,34 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
-  <!-- Behandlingsbenk (sort) -->
+
+  <!-- ── Behandlingsbenk (sort) ─────────────────────────── -->
   <!-- Benkplate -->
-  <rect x="20" y="300" width="472" height="48" rx="14"
-        stroke="#111" stroke-width="26" stroke-linejoin="round"/>
-  <!-- Venstre bein-struktur -->
-  <line x1="64"  y1="348" x2="64"  y2="454" stroke="#111" stroke-width="26" stroke-linecap="round"/>
-  <line x1="112" y1="348" x2="112" y2="454" stroke="#111" stroke-width="26" stroke-linecap="round"/>
-  <line x1="52"  y1="454" x2="124" y2="454" stroke="#111" stroke-width="26" stroke-linecap="round"/>
-  <!-- Høyre bein-struktur -->
-  <line x1="400" y1="348" x2="400" y2="454" stroke="#111" stroke-width="26" stroke-linecap="round"/>
-  <line x1="448" y1="348" x2="448" y2="454" stroke="#111" stroke-width="26" stroke-linecap="round"/>
-  <line x1="388" y1="454" x2="460" y2="454" stroke="#111" stroke-width="26" stroke-linecap="round"/>
+  <rect x="20" y="296" width="472" height="46" rx="14"
+        stroke="#111" stroke-width="28" stroke-linejoin="round"/>
+  <!-- Venstre ben-sett -->
+  <line x1="72"  y1="342" x2="72"  y2="452" stroke="#111" stroke-width="28" stroke-linecap="round"/>
+  <line x1="120" y1="342" x2="120" y2="452" stroke="#111" stroke-width="28" stroke-linecap="round"/>
+  <line x1="58"  y1="452" x2="134" y2="452" stroke="#111" stroke-width="28" stroke-linecap="round"/>
+  <!-- Høyre ben-sett -->
+  <line x1="392" y1="342" x2="392" y2="452" stroke="#111" stroke-width="28" stroke-linecap="round"/>
+  <line x1="440" y1="342" x2="440" y2="452" stroke="#111" stroke-width="28" stroke-linecap="round"/>
+  <line x1="378" y1="452" x2="454" y2="452" stroke="#111" stroke-width="28" stroke-linecap="round"/>
 
-  <!-- Pasient (sort) – ligger på benken -->
-  <!-- Hode -->
-  <circle cx="88" cy="262" r="42" stroke="#111" stroke-width="26"/>
-  <!-- Kropp (horisontal) -->
-  <rect x="125" y="242" width="240" height="46" rx="23" fill="#111"/>
+  <!-- ── Pasient (sort) – ligger på benken ─────────────── -->
+  <circle cx="94"  cy="256" r="44" stroke="#111" stroke-width="28"/>
+  <rect   x="132" y="238" width="236" height="46" rx="23" fill="#111"/>
 
-  <!-- Terapeut (teal) – bøyer seg over pasienten -->
+  <!-- ── Terapeut (teal) – stående oppreist ved benken ─── -->
   <!-- Hode -->
-  <circle cx="420" cy="106" r="46" stroke="#1DC9B7" stroke-width="26"/>
-  <!-- Overkropp bøyer seg fremover/ned-venstre -->
-  <path d="M410 150 Q370 210 320 276"
-        stroke="#1DC9B7" stroke-width="30" stroke-linecap="round"/>
-  <!-- Arm som når ned til pasienten -->
-  <path d="M360 224 Q330 265 310 298"
-        stroke="#1DC9B7" stroke-width="26" stroke-linecap="round"/>
-  <!-- Ben (rett ned) -->
-  <line x1="426" y1="192" x2="430" y2="300"
-        stroke="#1DC9B7" stroke-width="30" stroke-linecap="round"/>
+  <circle cx="432" cy="108" r="46" stroke="#1DC9B7" stroke-width="28"/>
+  <!-- Hals + kropp (rett ned) -->
+  <line x1="432" y1="154" x2="432" y2="310" stroke="#1DC9B7" stroke-width="28" stroke-linecap="round"/>
+  <!-- Venstre arm – ut og ned mot pasienten -->
+  <line x1="432" y1="200" x2="340" y2="278" stroke="#1DC9B7" stroke-width="28" stroke-linecap="round"/>
+  <!-- Høyre arm – ut til siden -->
+  <line x1="432" y1="200" x2="492" y2="248" stroke="#1DC9B7" stroke-width="28" stroke-linecap="round"/>
+  <!-- Venstre bein -->
+  <line x1="432" y1="310" x2="400" y2="450" stroke="#1DC9B7" stroke-width="28" stroke-linecap="round"/>
+  <!-- Høyre bein -->
+  <line x1="432" y1="310" x2="464" y2="450" stroke="#1DC9B7" stroke-width="28" stroke-linecap="round"/>
+
 </svg>
