@@ -444,7 +444,7 @@ export default function ProfilSide() {
     sc.text = JSON.stringify([
       {
         '@context': 'https://schema.org',
-        '@type': 'MedicalBusiness',
+        '@type': ['MedicalBusiness', 'LocalBusiness'],
         '@id': pageUrl,
         name: f.navn,
         medicalSpecialty: 'Physiotherapy',
@@ -457,18 +457,25 @@ export default function ProfilSide() {
           addressRegion: f.fylke,
           addressCountry: 'NO',
         },
+        ...(f.lat && f.lon ? { geo: { '@type': 'GeoCoordinates', latitude: f.lat, longitude: f.lon } } : {}),
+        ...(f.poststed || f.kommune ? { areaServed: { '@type': 'City', name: f.poststed || f.kommune } } : {}),
         ...(f.telefon || f.brreg_mobil ? { telephone: f.telefon || f.brreg_mobil } : {}),
         ...(f.hjemmeside || f.brreg_hjemmeside ? { sameAs: f.hjemmeside || f.brreg_hjemmeside } : {}),
         ...(f.bilde_url && !f.bilde_url.startsWith('data:') ? { image: f.bilde_url } : {}),
         ...(f.spesialiteter?.length ? { knowsAbout: f.spesialiteter } : {}),
+        ...(f.beskrivelse ? { description: f.beskrivelse } : {}),
       },
       {
         '@context': 'https://schema.org',
         '@type': 'BreadcrumbList',
         itemListElement: [
           { '@type': 'ListItem', position: 1, name: 'Hjem', item: SITE },
-          ...(f.fylke ? [{ '@type': 'ListItem', position: 2, name: f.fylke, item: `${SITE}/sok?fylke=${encodeURIComponent(f.fylke)}` }] : []),
-          { '@type': 'ListItem', position: f.fylke ? 3 : 2, name: f.navn, item: pageUrl },
+          ...(f.poststed ? [{
+            '@type': 'ListItem', position: 2,
+            name: `Fysioterapeuter i ${f.poststed}`,
+            item: `${SITE}/fysioterapeuter/${f.poststed.toLowerCase().replace(/æ/g,'ae').replace(/ø/g,'o').replace(/å/g,'a').replace(/\s+/g,'-')}`,
+          }] : []),
+          { '@type': 'ListItem', position: f.poststed ? 3 : 2, name: f.navn, item: pageUrl },
         ],
       },
     ])

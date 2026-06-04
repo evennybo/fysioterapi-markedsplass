@@ -8,7 +8,7 @@ import { useState, useEffect, useCallback } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { sokFysioterapeuter } from '../lib/api.js'
 import { Nav, Footer, FaqAccordion } from '../components/shared.jsx'
-import { genererSEOInnhold, GENERELL_FAQ } from '../lib/seoContent.js'
+import { genererSEOInnhold, GENERELL_FAQ, ALLE_SPESIALITETER, RELATERTE_BYER } from '../lib/seoContent.js'
 import { ResultatKort } from './SokSide.jsx'
 
 const SITE = 'https://klinikkene.no'
@@ -269,6 +269,67 @@ export default function OmrådeSide({ type }) {
               </div>
             </div>
           </section>
+
+          {/* Spesialiteter i dette stedet */}
+          {(type === 'sted' || type === 'fylke') && (
+            <section style={{ marginBottom: 48 }}>
+              <h2 style={{ fontFamily: 'var(--font-d)', fontSize: '1.15rem', fontWeight: 700, color: 'var(--text)', margin: '0 0 14px' }}>
+                Finn fysioterapeut etter spesialitet i {visningsNavn}
+              </h2>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+                {ALLE_SPESIALITETER.map(s => {
+                  const slug = s.toLowerCase().replace(/æ/g,'ae').replace(/ø/g,'o').replace(/å/g,'a').replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'')
+                  const bySlug = (stedSlug || fylkeSlug || '')
+                  return (
+                    <a key={s} href={`/fysioterapeuter/${bySlug}/${slug}`}
+                      style={{ padding: '6px 14px', background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 99, fontSize: '.82rem', fontWeight: 600, color: 'var(--text)', textDecoration: 'none' }}>
+                      {s}
+                    </a>
+                  )
+                })}
+              </div>
+            </section>
+          )}
+
+          {/* Relaterte byer */}
+          {(type === 'sted' || type === 'kombinasjon') && RELATERTE_BYER[visningsNavn.toLowerCase()] && (
+            <section style={{ marginBottom: 48 }}>
+              <h2 style={{ fontFamily: 'var(--font-d)', fontSize: '1.15rem', fontWeight: 700, color: 'var(--text)', margin: '0 0 14px' }}>
+                Fysioterapeuter i nabobyer
+              </h2>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+                {RELATERTE_BYER[visningsNavn.toLowerCase()].map(by => {
+                  const slug = by.toLowerCase().replace(/æ/g,'ae').replace(/ø/g,'o').replace(/å/g,'a').replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'')
+                  return (
+                    <a key={by} href={`/fysioterapeuter/${slug}`}
+                      style={{ padding: '6px 14px', background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 99, fontSize: '.82rem', fontWeight: 600, color: 'var(--text)', textDecoration: 'none' }}>
+                      {by}
+                    </a>
+                  )
+                })}
+              </div>
+            </section>
+          )}
+
+          {/* Andre steder med denne spesialiteten */}
+          {type === 'spesialitet' && (
+            <section style={{ marginBottom: 48 }}>
+              <h2 style={{ fontFamily: 'var(--font-d)', fontSize: '1.15rem', fontWeight: 700, color: 'var(--text)', margin: '0 0 14px' }}>
+                Finn {visningsNavn.toLowerCase()} i din by
+              </h2>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+                {['Oslo','Bergen','Trondheim','Stavanger','Tromsø','Kristiansand','Drammen','Sandnes','Fredrikstad','Bodø','Ålesund','Tønsberg'].map(by => {
+                  const bySlug = by.toLowerCase().replace(/æ/g,'ae').replace(/ø/g,'o').replace(/å/g,'a').replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'')
+                  return (
+                    <a key={by} href={`/fysioterapeuter/${bySlug}/${specSlug}`}
+                      style={{ padding: '6px 14px', background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 99, fontSize: '.82rem', fontWeight: 600, color: 'var(--text)', textDecoration: 'none' }}>
+                      {by}
+                    </a>
+                  )
+                })}
+              </div>
+            </section>
+          )}
 
           {/* Datagrunnlag */}
           <section>
