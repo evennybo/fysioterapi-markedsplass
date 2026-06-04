@@ -49,17 +49,73 @@ export function Nav() {
 }
 
 // ── Footer ────────────────────────────────────────────────────────────────────
+const FOOTER_BYER = [
+  ['Oslo','oslo'], ['Bergen','bergen'], ['Trondheim','trondheim'], ['Stavanger','stavanger'],
+  ['Tromsø','tromso'], ['Kristiansand','kristiansand'], ['Drammen','drammen'],
+  ['Sandnes','sandnes'], ['Fredrikstad','fredrikstad'], ['Bodø','bodo'],
+  ['Ålesund','alesund'], ['Tønsberg','tonsberg'],
+]
+const FOOTER_SPEC = [
+  ['Idrettsskader','idrettsskader'], ['Rygg og nakke','rygg-og-nakke'],
+  ['Manuellterapi','manuellterapi'], ['Barn og unge','barn-og-unge'],
+  ['Svangerskap','svangerskap'], ['Hodepine','hodepine-og-svimmelhet'],
+]
+
 export function Footer() {
+  const lnkStyle = { color: 'var(--muted)', textDecoration: 'none', fontSize: '.8rem', lineHeight: 1.8 }
+  const hdStyle = { color: 'var(--text)', fontWeight: 700, fontSize: '.8rem', marginBottom: 8, display: 'block' }
   return (
-    <footer style={{ marginTop: 64, borderTop: '1px solid var(--border)', padding: '24px 0' }}>
-      <div className="wrap" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 16, flexWrap: 'wrap', fontSize: '.8rem', color: 'var(--muted)' }}>
-        <span>
-          Kilde:{' '}
-          <a href="https://www.brreg.no" target="_blank" rel="noreferrer" style={{ color: 'var(--accent)' }}>
-            Brønnøysundregistrene
-          </a>{' '}· Lisens: NLOD
-        </span>
-        <span>Finn Fysioterapeut · Åpne data for alle</span>
+    <footer style={{ marginTop: 64, borderTop: '1px solid var(--border)', paddingTop: 40, paddingBottom: 32 }}>
+      <div className="wrap">
+        {/* Lenkegrid */}
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '32px 24px', marginBottom: 32 }}>
+          <div>
+            <span style={hdStyle}>Populære byer</span>
+            <div style={{ display: 'flex', flexDirection: 'column' }}>
+              {FOOTER_BYER.slice(0,6).map(([navn, slug]) => (
+                <a key={slug} href={`/fysioterapeuter/${slug}`} style={lnkStyle}>
+                  Fysioterapeuter i {navn}
+                </a>
+              ))}
+            </div>
+          </div>
+          <div>
+            <span style={hdStyle}> </span>
+            <div style={{ display: 'flex', flexDirection: 'column', marginTop: 20 }}>
+              {FOOTER_BYER.slice(6).map(([navn, slug]) => (
+                <a key={slug} href={`/fysioterapeuter/${slug}`} style={lnkStyle}>
+                  Fysioterapeuter i {navn}
+                </a>
+              ))}
+            </div>
+          </div>
+          <div>
+            <span style={hdStyle}>Spesialiteter</span>
+            <div style={{ display: 'flex', flexDirection: 'column' }}>
+              {FOOTER_SPEC.map(([navn, slug]) => (
+                <a key={slug} href={`/spesialitet/${slug}`} style={lnkStyle}>
+                  {navn}
+                </a>
+              ))}
+            </div>
+          </div>
+          <div>
+            <span style={hdStyle}>klinikkene.no</span>
+            <div style={{ display: 'flex', flexDirection: 'column' }}>
+              <a href="/" style={lnkStyle}>Forside</a>
+              <a href="/sok" style={lnkStyle}>Søk klinikker</a>
+              <span style={{ fontSize: '.78rem', color: 'var(--muted)', marginTop: 16, lineHeight: 1.6 }}>
+                Data fra{' '}
+                <a href="https://www.brreg.no" target="_blank" rel="noreferrer" style={{ color: 'var(--accent)' }}>Brønnøysundregistrene</a>
+                {' '}· Lisens:{' '}
+                <a href="https://data.norge.no/nlod/no/" target="_blank" rel="noreferrer" style={{ color: 'var(--accent)' }}>NLOD</a>
+              </span>
+            </div>
+          </div>
+        </div>
+        <div style={{ borderTop: '1px solid var(--border)', paddingTop: 16, fontSize: '.75rem', color: 'var(--muted)' }}>
+          © klinikkene.no · Gratis oversikt over norske fysioterapiklinikker
+        </div>
       </div>
     </footer>
   )

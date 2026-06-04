@@ -20,6 +20,42 @@ const STED_INNHOLD = {
     intro: 'Stavanger er Norges olje- og energihovedstad og en av Norges raskest voksende byer. Fysioterapitilbudet er godt, med spesiell kompetanse på arbeidsrelaterte skader og ergonomi.',
     fakta: 'Mange klinikker i Stavanger har erfaring med oljearbeidere og ergonomiske utfordringer i industrielle yrker.',
   },
+  tromsø: {
+    intro: 'Tromsø er Nord-Norges største by og et viktig senter for helse og forskning. Her finner du et godt utbygd fysioterapitilbud tilpasset en aktiv befolkning med tilgang til fjell, ski og friluftsliv.',
+    fakta: 'Tromsø har lange vintre og et aktivt friluftsliv som gir bred kompetanse på vinterskader og muskel-skjelettlidelser.',
+  },
+  kristiansand: {
+    intro: 'Kristiansand er Agders største by og regionsenter på Sørlandet. Byens fysioterapiklinikker dekker alle vanlige behandlingsbehov, med god tilgjengelighet og korte ventetider.',
+    fakta: 'Kristiansand har et aktivt idrettsmiljø og flere spesialiserte klinikker med kompetanse på idrettsskader og rehabilitering.',
+  },
+  drammen: {
+    intro: 'Drammen er Viken-regionens største by og et viktig senter i Buskerud. Byen har et godt tilbud av fysioterapeuter, særlig innen manuellterapi og arbeidsrelaterte plager.',
+    fakta: 'Drammen er en pendlerby med mange innbyggere som opplever arbeidsrelaterte nakke- og ryggplager.',
+  },
+  fredrikstad: {
+    intro: 'Fredrikstad er Østfolds største by og en av Norges eldste festningsbyer. Fysioterapitilbudet i Fredrikstad er godt med klinikker i sentrum og i bydelene.',
+    fakta: 'Fredrikstad og Sarpsborg utgjør en felles region (Nedre Glomma) med høy tetthet av helsetjenester.',
+  },
+  sandnes: {
+    intro: 'Sandnes er Rogalands nest største by og en del av Nord-Jæren. By har tett kobling til Stavanger-regionen og et godt tilbud av fysioterapeuter innen alle fagområder.',
+    fakta: 'Sandnes er kjent for sykkel og løping – mange klinikker har spesialkompetanse på sykkelsmerter og løpeskader.',
+  },
+  bodø: {
+    intro: 'Bodø er Nordlands fylkeshovedstad og knutepunkt for Nord-Norge. Byen har et godt fysioterapitilbud tilpasset både by- og distriktsbefolkning.',
+    fakta: 'Bodø er en militærby og et knutepunkt i nord, med bred erfaring innen rygg- og skulderplager.',
+  },
+  ålesund: {
+    intro: 'Ålesund er Møre og Romsdals største by og kjent for sin jugendstil-arkitektur. Byens klinikker dekker alle behandlingsbehov for en aktiv kystbefolkning.',
+    fakta: 'Ålesund har sterk fiskeri- og industritradisjon, noe som gir god kompetanse på tungt arbeidsrelaterte skader.',
+  },
+  tønsberg: {
+    intro: 'Tønsberg er en av Norges eldste byer og regionhovedstad i Vestfold. Her finner du et godt utvalg av fysioterapeuter med kort ventetid.',
+    fakta: 'Vestfold-regionen har høy befolkningstetthet og mange klinikker med spesialisering innen idrett og rehabilitering.',
+  },
+  skien: {
+    intro: 'Skien er Telemarks fylkeshovedstad og en av regionssentrene på Østlandet. Byens fysioterapeuter dekker alle vanlige fagområder.',
+    fakta: 'Skien og Porsgrunn er to nære byer med felles arbeidsmarked og godt koordinert helsetilbud.',
+  },
 }
 
 const SPESIALITET_INNHOLD = {
@@ -104,6 +140,40 @@ export function genererSEOInnhold({ q, spesialitet, fylke, kommune }) {
   const specInnhold = harSpec ? lagSpesialitetInnhold(spesialitet) : null
 
   return { h1, metaDesc, stedInnhold, specInnhold, harSted, harSpec, sted, spesialitet }
+}
+
+// ── Alle spesialiteter (brukes til intern lenking) ───────────────────────────
+export const ALLE_SPESIALITETER = [
+  'Idrettsskader', 'Rygg og nakke', 'Manuellterapi', 'Barn og unge',
+  'Svangerskap', 'Nevrologisk', 'Hodepine og svimmelhet',
+  'Arbeidsrelaterte skader', 'Post-operativ', 'Skulder og nakke',
+  'Kne og hofte', 'Eldre og geriatri',
+]
+
+// ── Nabobyer for intern lenking ───────────────────────────────────────────────
+export const RELATERTE_BYER = {
+  'oslo':         ['Bærum', 'Lørenskog', 'Asker', 'Lillestrøm', 'Ski', 'Nesodden'],
+  'bergen':       ['Askøy', 'Fjell', 'Os', 'Lindås', 'Voss', 'Øygarden'],
+  'trondheim':    ['Malvik', 'Melhus', 'Klæbu', 'Stjørdal', 'Orkanger'],
+  'stavanger':    ['Sandnes', 'Sola', 'Randaberg', 'Klepp', 'Haugesund'],
+  'sandnes':      ['Stavanger', 'Sola', 'Klepp', 'Time'],
+  'kristiansand': ['Vennesla', 'Mandal', 'Farsund', 'Arendal'],
+  'drammen':      ['Lier', 'Kongsberg', 'Hokksund', 'Øvre Eiker', 'Nedre Eiker'],
+  'tromsø':       ['Harstad', 'Lenvik', 'Balsfjord'],
+  'fredrikstad':  ['Sarpsborg', 'Halden', 'Moss', 'Hvaler'],
+  'sarpsborg':    ['Fredrikstad', 'Halden', 'Moss'],
+  'moss':         ['Fredrikstad', 'Sarpsborg', 'Rygge', 'Råde'],
+  'tønsberg':     ['Sandefjord', 'Horten', 'Larvik', 'Stokke'],
+  'sandefjord':   ['Tønsberg', 'Larvik', 'Stokke'],
+  'larvik':       ['Sandefjord', 'Tønsberg', 'Porsgrunn'],
+  'skien':        ['Porsgrunn', 'Notodden', 'Nome'],
+  'porsgrunn':    ['Skien', 'Bamble', 'Kragerø'],
+  'bodø':         ['Fauske', 'Saltdal', 'Steigen'],
+  'ålesund':      ['Giske', 'Sula', 'Haram', 'Ørskog'],
+  'molde':        ['Rauma', 'Fræna', 'Aukra'],
+  'hamar':        ['Ringsaker', 'Løten', 'Stange'],
+  'lillehammer':  ['Øyer', 'Gausdal', 'Ringebu', 'Gjøvik'],
+  'gjøvik':       ['Lillehammer', 'Østre Toten', 'Vestre Toten'],
 }
 
 export const GENERELL_FAQ = [

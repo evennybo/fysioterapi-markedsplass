@@ -423,27 +423,39 @@ def health():
 
 @app.get("/sitemap.xml", tags=["SEO"], response_class=None)
 def sitemap():
-    """Dynamisk sitemap for alle klinikksider + søkesider."""
+    """Dynamisk sitemap – alle klinikksider + alle kommuner + spesialitetssider."""
     from fastapi.responses import Response
+    import re
 
     SITE = os.environ.get("FRONTEND_URL", "https://klinikkene.no").rstrip("/")
 
     SPESIALITETER = [
         "Idrettsskader", "Rygg og nakke", "Barn og unge", "Eldre og geriatri",
-        "Nevrologisk", "Bekkenbunnsykdom", "Post-operativ", "Hjemmebesøk",
+        "Nevrologisk", "Post-operativ", "Hjemmebesøk", "Manuellterapi",
         "Arbeidsrelaterte skader", "Hodepine og svimmelhet", "Svangerskap",
+        "Bekkenbunnsykdom", "Skulder og nakke", "Kne og hofte",
     ]
-    POPULAERE_STEDER = [
+    TOPP_BYER = {
         "Oslo", "Bergen", "Trondheim", "Stavanger", "Tromsø",
-        "Kristiansand", "Drammen", "Sandnes", "Fredrikstad",
-        "Bodø", "Ålesund", "Tønsberg",
-    ]
+        "Kristiansand", "Drammen", "Sandnes", "Fredrikstad", "Bodø",
+        "Ålesund", "Tønsberg", "Sarpsborg", "Skien", "Porsgrunn",
+    }
+
+    def til_slug(tekst):
+        s = tekst.lower()
+        for fra, til in [('æ','ae'),('ø','o'),('å','a')]:
+            s = s.replace(fra, til)
+        return re.sub(r'[^a-z0-9]+', '-', s).strip('-')
+
+    def lag_slug(navn, orgnr):
+        return f"{til_slug(navn)}-{orgnr}"
 
     urls = []
 
-    def u(loc, priority="0.5", changefreq="weekly"):
+    def u(loc, priority="0.5", changefreq="weekly", lastmod=None):
+        lm = f"\n    <lastmod>{lastmod}</lastmod>" if lastmod else ""
         urls.append(f"""  <url>
-    <loc>{loc}</loc>
+    <loc>{loc}</loc>{lm}
     <changefreq>{changefreq}</changefreq>
     <priority>{priority}</priority>
   </url>""")
@@ -452,40 +464,42 @@ def sitemap():
     u(f"{SITE}/", priority="1.0", changefreq="daily")
     u(f"{SITE}/sok", priority="0.9", changefreq="daily")
 
-    # Dedikerte stedssider
-    for sted in POPULAERE_STEDER:
-        slug = sted.lower().replace(" ", "-").replace("ø", "o").replace("å", "a").replace("æ", "ae")
-        u(f"{SITE}/fysioterapeuter/{slug}", priority="0.8", changefreq="weekly")
-
-    # Dedikerte spesialitetsider
-    for spec in SPESIALITETER:
-        slug = spec.lower().replace(" ", "-").replace("ø", "o").replace("å", "a").replace("æ", "ae")
-        u(f"{SITE}/spesialitet/{slug}", priority="0.8", changefreq="weekly")
-
-    # Alle klinikksider med slug-URL
-    import re
-    def lag_slug(navn, orgnr):
-        s = navn.lower()
-        for fra, til in [('æ','ae'),('ø','o'),('å','a')]:
-            s = s.replace(fra, til)
-        s = re.sub(r'[^a-z0-9]+', '-', s).strip('-')
-        return f"{s}-{orgnr}"
-
     with get_db() as conn:
+        # Alle kommuner med minst 3 klinikker → egne by-sider
+        kommuner = conn.execute(
+            "SELECT poststed, COUNT(*) as antall FROM fysioterapeuter "
+            "WHERE konkurs=0 AND under_avvikling=0 AND poststed IS NOT NULL AND poststed != '' "
+            "GROUP BY poststed HAVING antall >= 3 ORDER BY antall DESC"
+        ).fetchall()
+
+        # Alle klinikksider
         rader = conn.execute(
             "SELECT organisasjonsnummer, navn, sist_oppdatert_i_db FROM fysioterapeuter "
             "WHERE konkurs=0 AND under_avvikling=0"
         ).fetchall()
 
+    # By-sider (prioritet basert på størrelse)
+    for row in kommuner:
+        sted = row["poststed"]
+        slug = til_slug(sted)
+        pri = "0.9" if sted in TOPP_BYER else "0.7"
+        u(f"{SITE}/fysioterapeuter/{slug}", priority=pri, changefreq="weekly")
+
+    # Spesialitetssider
+    for spec in SPESIALITETER:
+        u(f"{SITE}/spesialitet/{til_slug(spec)}", priority="0.8", changefreq="weekly")
+
+    # Kombinasjonssider: topp byer × topp spesialiteter
+    TOPP_SPEC_SLUG = ["idrettsskader", "rygg-og-nakke", "manuellterapi", "barn-og-unge"]
+    for by in ["oslo", "bergen", "trondheim", "stavanger", "tromso", "kristiansand"]:
+        for spec_slug in TOPP_SPEC_SLUG:
+            u(f"{SITE}/fysioterapeuter/{by}/{spec_slug}", priority="0.7", changefreq="monthly")
+
+    # Alle klinikksider
     for rad in rader:
         dato = (rad["sist_oppdatert_i_db"] or "")[:10] or None
-        lastmod = f"\n    <lastmod>{dato}</lastmod>" if dato else ""
         slug = lag_slug(rad["navn"], rad["organisasjonsnummer"])
-        urls.append(f"""  <url>
-    <loc>{SITE}/fysioterapeut/{slug}</loc>{lastmod}
-    <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
-  </url>""")
+        u(f"{SITE}/fysioterapeut/{slug}", priority="0.6", changefreq="monthly", lastmod=dato)
 
     xml = '<?xml version="1.0" encoding="UTF-8"?>\n'
     xml += '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
